@@ -140,3 +140,7 @@ The installer anchor unit tests pass and the existing executable is a Windows x6
 ## License and credits
 
 GPL-3.0-or-later; see [LICENSE](LICENSE). Upstream copyright notices remain in the modified Vesktop sources. FrameBlending is an unofficial community modification, not affiliated with Discord, Vencord or Vesktop. When redistributing compiled modified upstream clients, provide the corresponding source and preserve upstream notices and licenses. See the upstream [Vencord](https://github.com/Vendicated/Vencord) and [Vesktop](https://github.com/Vencord/Vesktop) repositories.
+
+### Inspiration and references
+
+This project was inspired by [HasteClip Frame Blending for OBS](https://hasteclip.com/obs), particularly its high-FPS temporal accumulation approach and Even/Soft blending modes. Many thanks to the HasteClip developers and contributors. See also the [HasteClip source repository](https://github.com/HasteClip/hasteclip). FrameBlending for Vesktop uses a separate Electron/Chromium capture and WebGL2 implementation adapted to Discord Go Live; it is not an official HasteClip port or affiliated with HasteClip.
