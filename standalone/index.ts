@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+import { definePluginSettings } from "@api/Settings";
+import definePlugin, { OptionType } from "@utils/types";
+import { blendApprovedStream } from "./capture";
+
+const settings = definePluginSettings({
+    captureFps: { type: OptionType.SELECT, description: "Internal capture target (actual FPS depends on capture source)", options: [
+        { label: "120 FPS", value: 120 }, { label: "180 FPS", value: 180 }, { label: "240 FPS", value: 240, default: true }, { label: "360 FPS", value: 360 }, { label: "480 FPS", value: 480 }
+    ] },
+    mode: { type: OptionType.SELECT, description: "Temporal weighting", options: [
+        { label: "Even", value: "Even", default: true }, { label: "Soft", value: "Soft" }
+    ] },
+    strength: { type: OptionType.SELECT, description: "Blend strength", options: [
+        { label: "0%", value: 0 }, { label: "25%", value: 25 }, { label: "50%", value: 50 }, { label: "75%", value: 75 }, { label: "100%", value: 100, default: true }
+    ] },
+    backend: { type: OptionType.SELECT, description: "GPU rendering backend", options: [
+        { label: "WebGL2", value: "WebGL2", default: true }, { label: "Auto", value: "Auto" }, { label: "Canvas2D", value: "Canvas2D" }
+    ] },
+    showMonitor: { type: OptionType.BOOLEAN, description: "Show local engine FPS overlay (may appear in entire-screen shares)", default: false }
+});
+
+
+type DisplayCapture = MediaDevices["getDisplayMedia"];
+let original: DisplayCapture | undefined;
+let wrapper: DisplayCapture | undefined;
+let active = false;
+
+export default definePlugin({
+    name: "FrameBlendingVesktop",
+    description: "Experimental bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
+    authors: [{ name: "FrameBlending contributors", id: 0n }],
+    settings,
+    start() {
+        if (active) return;
+        if (!("VesktopNative" in globalThis) || !navigator.platform.startsWith("Win") || !navigator.mediaDevices?.getDisplayMedia) {
+            console.warn("[FrameBlending standalone] Windows Vesktop required");
+            return;
+        }
+        const devices = navigator.mediaDevices;
+        const previous = devices.getDisplayMedia;
+        active = true;
+        original = previous;
+        wrapper = async function (this: MediaDevices, options?: DisplayMediaStreamOptions) {
+            const stream = await previous.call(this, options);
+            if (!active) return stream;
+            return blendApprovedStream(stream, {
+                captureFps: Number(settings.store.captureFps),
+                mode: settings.store.mode === "Soft" ? "Soft" : "Even",
+                strength: Number(settings.store.strength),
+                backend: settings.store.backend === "Auto" || settings.store.backend === "Canvas2D" ? settings.store.backend : "WebGL2",
+                showMonitor: settings.store.showMonitor === true
+            }, () => active && devices.getDisplayMedia === wrapper);
+        };
+        devices.getDisplayMedia = wrapper;
+        console.info("[FrameBlending standalone] Hook installed");
+    },
+    stop() {
+        active = false;
+        if (original && navigator.mediaDevices.getDisplayMedia === wrapper) navigator.mediaDevices.getDisplayMedia = original;
+        original = undefined;
+        wrapper = undefined;
+    }
+});

@@ -1,0 +1,60 @@
+name: Standalone Vencord experimental build
+on:
+  push:
+    branches: [feature/standalone-plugin]
+    paths:
+      - 'standalone/**'
+      - '.github/workflows/standalone.yml'
+      - 'payload/frameBlendingVesktop/engine.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Vendicated/Vencord
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install upstream package manager and dependencies
+        working-directory: upstream
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Copy standalone plugin
+        run: |
+          mkdir -p upstream/src/userplugins/frameBlendingVesktop
+          cp standalone/*.ts upstream/src/userplugins/frameBlendingVesktop/
+          cp payload/frameBlendingVesktop/engine.ts upstream/src/userplugins/frameBlendingVesktop/
+      - name: Build Vencord
+        working-directory: upstream
+        run: pnpm build --dev
+      - name: Prepare bundle and corresponding source
+        run: |
+          mkdir -p package
+          cp -r upstream/dist package/dist
+          test -f package/dist/vencordDesktopRenderer.js
+          test -f package/dist/vencordDesktopMain.js
+          test -f package/dist/vencordDesktopPreload.js
+          grep -q 'FrameBlending standalone' package/dist/vencordDesktopRenderer.js
+          cp standalone/README.md package/README.md
+          cp upstream/LICENSE package/LICENSE
+          git -C upstream rev-parse HEAD > package/VENCORD-COMMIT.txt
+          git -C upstream archive --format=tar HEAD > upstream-source.tar
+          mkdir corresponding-source
+          tar -xf upstream-source.tar -C corresponding-source
+          mkdir -p corresponding-source/src/userplugins/frameBlendingVesktop
+          cp upstream/src/userplugins/frameBlendingVesktop/*.ts corresponding-source/src/userplugins/frameBlendingVesktop/
+          tar -czf package/Corresponding-Source.tar.gz -C corresponding-source .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrameBlending-v092-experimental-Vencord
+          path: package/
+          if-no-files-found: error

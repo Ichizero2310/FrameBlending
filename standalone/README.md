@@ -1,0 +1,7 @@
+# FrameBlending v0.9.2 standalone experiment
+
+Windows Vesktop only. No v0.8, bridge, Git, Node.js or pnpm needed by the end user if the CI bundle builds successfully. Download the artifact from the Standalone Vencord experimental build workflow, extract it, choose its dist folder in Vesktop Settings > Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. Use a clean Vesktop installation without the legacy bridge. Restore the default Vencord location if testing fails.
+
+This experiment uses only the already approved getDisplayMedia stream. It tries increasing the FPS of a clone, measures it for three seconds, and falls back to ordinary sharing if below 60 FPS or 1.35 times the intended output. It preserves audio and original video lifecycle. It does not use the legacy desktop-source-ID recapture path, so 120+ FPS is NOT guaranteed. The actual output target is the original negotiated capture rate capped at 60. Window and screen capture are subject to the same preflight. Changes take effect next share.
+
+Test on Windows: open console, check Hook installed, Preflight and Direct output or Normal stream retained. Verify receiver video/audio and stopping capture. No full Windows runtime verification yet. Existing engine log labels may still say v0.9. Upstream commit recorded in artifact; source archive included. This experiment is separate from the v0.9 installer. Inspired by HasteClip OBS frame blending. GPL-3.0-or-later.
