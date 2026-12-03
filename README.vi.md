@@ -54,3 +54,7 @@ Backup tại `%USERPROFILE%\FrameBlending-v08-backup-*`. Khôi phục hai file s
 ## Phát triển / giấy phép
 
 Mã plugin nằm tại `payload/frameBlendingVesktop/`, bridge tại `payload/bridge/`, installer Go tại `main.go`. Cách build EXE từ Go 1.23+ nằm trong [README tiếng Anh](README.md#build-the-installer-from-source). GPL-3.0-or-later; giữ bản quyền upstream. Đây là dự án không chính thức, chưa được kiểm thử full build và runtime v0.9.0 trên Windows trong môi trường phát hành này.
+
+### Nguồn cảm hứng và tham khảo
+
+Dự án lấy cảm hứng từ [HasteClip Frame Blending for OBS](https://hasteclip.com/obs), đặc biệt là phương pháp tổng hợp nhiều khung hình tốc độ cao và hai chế độ Even/Soft. Xin cảm ơn các nhà phát triển và cộng tác viên HasteClip. Tham khảo thêm [mã nguồn HasteClip](https://github.com/HasteClip/hasteclip). FrameBlending cho Vesktop sử dụng cách triển khai riêng với Electron/Chromium và WebGL2 để tích hợp Discord Go Live; đây không phải bản port chính thức hay dự án liên kết với HasteClip.
