@@ -1,0 +1,8 @@
+            {isWindows && (
+                <FrameBlendingSettings
+                    value={settings.frameBlending ?? loadFrameBlendingSettings()}
+                    update={frameBlending => setSettings(s => ({ ...s, frameBlending }))}
+                    sourceId={source.id}
+                    outputFps={Number(qualitySettings.frameRate) || 30}
+                />
+            )}

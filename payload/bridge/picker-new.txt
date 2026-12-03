@@ -1,0 +1,5 @@
+            {isWindows && (
+                <div style={{ marginTop: 12, fontSize: 13, opacity: 0.8 }}>
+                    FrameBlending v0.9: enable and configure FrameBlendingVesktop in Vencord Plugins before sharing. Entire screens only.
+                </div>
+            )}

@@ -1,0 +1,22 @@
+name: Installer source checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test ./...
+      - run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o FrameBlending-Vesktop-v09-Setup.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-local-build-installer
+          path: FrameBlending-Vesktop-v09-Setup.exe

@@ -1,0 +1,22 @@
+# FrameBlendingVesktop v0.9 (experimental)
+
+Windows x64 local-build setup. Requires the previously working v0.8 checkout at `%USERPROFILE%\Vesktop`, the Vencord checkout at `%USERPROFILE%\Vencord`, existing node_modules, and pnpm.cmd on PATH. This is not a standalone Vesktop distribution or a signed executable. It does not download or install Node, Git or pnpm itself.
+
+## Use
+1. Close Vesktop and Discord completely. Run FrameBlending-Vesktop-v09-Setup.exe normally (not elevated). Review the paths, type y and Enter. The setup checks the exact v0.8 screenShareFixes source (ignoring CRLF/BOM) and a unique v0.8 picker panel before making changes.
+2. It backs up the two edited files, adds the Vencord userplugin and minimal Vesktop bridge, then runs `pnpm.cmd build --dev` in Vencord and `pnpm.cmd build:dev` in Vesktop. Build logs: `%USERPROFILE%\FrameBlending-v09-install.log`. Existing build scripts run with the current user permissions. No account/profile settings are edited and no PowerShell is invoked by the installer itself.
+3. Open Vesktop using the created `Launch-FrameBlending-v09.cmd` inside the Vesktop checkout. In Vesktop Settings > Open Developer Settings > Vencord Location > Change, choose `%USERPROFILE%\Vencord\dist`, then fully restart Vesktop. This is a one-time step; if already using the same path, restart suffices. Do not use Vencord's official Discord injection for this plugin.
+4. Enable `FrameBlendingVesktop` under Vencord Plugins. Defaults: capture target 240 FPS, Even, 100%, WebGL2, overlay off. Enable overlay to see engine FPS if desired (it may be visible in screen sharing). Stop any active share before changing settings; changes apply to the next share. Disabling the plugin prevents the next blend, not the already active stream.
+5. Share an entire screen at 720p60 first. The plugin only captures the fresh approved screen ID from the Vesktop bridge. Normal stream audio is preserved. Window capture falls back to normal. The old v0.8 picker panel is replaced by a note; settings now live in Vencord. Source files from v0.8 that are no longer imported are left in place. No projector or camera device is needed.
+
+## What is and is not tested
+The original v0.8 capture/render path was tested by the user; this port is experimental. TypeScript strict checks used local mock declarations, not complete upstream builds. Go installer anchor tests ran on Linux, and the setup was cross-compiled into PE32+ x86-64. The executable has not been run on Windows. The plugin and Vesktop must share a renderer global for the bridge to work; this needs a runtime test. If no bridge is visible to the plugin, ordinary screen sharing remains in effect. Build outputs may be incomplete after a failed build even if source rollback succeeded. There is no guarantee of 240/480 actual FPS. No Shutter Angle or linear-light blending yet.
+
+## Diagnostics
+Check console for `[FrameBlending v0.9] Plugin ready`, `Legacy input`, `Preflight`, `Direct output`, `Live stats` and `stopped`. Check receiver video/audio and release of all capture sources. If there is no plugin ready log, verify custom Vencord Location; if ready but no direct output log, check plugin enable and entire-screen selection. Do not use installer if you have modified v0.8 files without reconciling the changes.
+
+## Rollback
+Close both clients. The setup prints a backup directory `%USERPROFILE%\FrameBlending-v08-backup-*`. Restore its `screenShareFixes.ts` to `Vesktop\src\renderer\patches` and `ScreenSharePicker.tsx` to `Vesktop\src\renderer\components`. Remove only the added `Vesktop\src\renderer\patches\frameBlendingBridge.ts`, `Vencord\src\userplugins\frameBlendingVesktop` and `Vesktop\Launch-FrameBlending-v09.cmd`. Rebuild both repos using their normal build scripts; restore previous Vencord Location if changed. Installer restores source changes automatically on handled failures, but not generated build files. Do not reset unrelated Git files.
+
+## Source
+`payload/frameBlendingVesktop/` is the Vencord userplugin; `payload/bridge/` contains the compatible Vesktop source bridge and guarded migration templates. `main.go` is the complete Go installer source; `main_test.go` tests the picker patch. Build the installer using Go 1.23+: `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o FrameBlending-Vesktop-v09-Setup.exe .` (POSIX shell). The source files are GPL-3.0-or-later; original Vesktop copyright notices retained. The plugin does not work independently on official Discord Desktop, nor on stock Vesktop without the bridge.
