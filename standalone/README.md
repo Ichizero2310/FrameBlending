@@ -1,4 +1,4 @@
-# FrameBlending v0.9.5b Control Center
+# FrameBlending v0.9.5c Picker UI
 
 Windows stock Vesktop. Download the successful CI artifact, extract it, select dist in Vesktop Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. No v0.8, Node.js, Git, pnpm or separate bridge on the user's computer.
 
@@ -21,3 +21,7 @@ Right-click your own active stream tile in Discord's main voice/video view. The 
 ## v0.9.5b UI/UX update
 
 Right-click your own stream and choose FrameBlending Control Center. The old nested submenu is replaced by a Discord modal. It refreshes once per second; the engine produces real samples about every three seconds. Chart retains up to 21 samples from the last 60 seconds for the current session; no invented values or lines across long gaps. Metrics show a dash when unavailable and flag stale data. No overlay required. Advanced settings are collapsed. Presets apply to the NEXT share: Low latency = 120/4/75%, Balanced = 240/8/100%, Quality = 360/8/100%; all use Even/WebGL2, texture reuse on and Adaptive 30 off. Targets are requests only. Copy diagnostics includes history and UI version. Native context menu remains the entry point, no permanent toolbar button yet. Engine and capture files are unchanged from v0.9.5. Runtime UI, keyboard navigation and modal placement need verification on Windows. Full-screen sharing may show this dialog or overlay to viewers.
+
+## v0.9.5c Screen Share Picker
+
+On Windows Vesktop, select a source and find FrameBlending directly below Stream Settings. All existing plugin settings are available, with presets and collapsed advanced options. These controls share the same persisted Vencord settings as Control Center; changes apply to the next share and persist even if the picker is cancelled. The plugin never clicks Go Live or alters the source selection, native audio or quality controls. The scoped DOM integration uses Vesktop's vcd-screen-picker-quality, card and preview classes; if these change or the matching card is ambiguous, the panel is not inserted. Existing plugin settings and stream Control Center remain available. Observer is disconnected and panel removed when disabled. Engine and capture algorithm unchanged. Full runtime integration needs Windows testing; no separate bridge or Vesktop rebuild required.

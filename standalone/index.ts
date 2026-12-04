@@ -3,7 +3,8 @@ import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
 import { blendApprovedStream } from "./capture";
 import { clearDiagnostics, resetStreamDiagnostics } from "./diagnostics";
-import { addFrameBlendingMenu } from "./streamMenu";
+import { addFrameBlendingMenu, type ReadControls } from "./streamMenu";
+import { startPickerSettings, stopPickerSettings } from "./pickerSettings";
 
 const settings = definePluginSettings({
     blendNextShare: { type: OptionType.BOOLEAN, description: "Enable blending for the next screen share. Changing this does not affect an existing stream.", default: true },
@@ -28,18 +29,7 @@ const settings = definePluginSettings({
 });
 
 
-type DisplayCapture = MediaDevices["getDisplayMedia"];
-let original: DisplayCapture | undefined;
-let wrapper: DisplayCapture | undefined;
-let active = false;
-
-export default definePlugin({
-    name: "FrameBlendingVesktop",
-    description: "Experimental bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
-    authors: [{ name: "FrameBlending contributors", id: 0n }],
-    settings,
-    contextMenus: {
-        "stream-context": (children, props) => addFrameBlendingMenu(children, props, () => ({
+const readControls: ReadControls = () => ({
             enabled: settings.store.blendNextShare !== false,
             captureFps: Number(settings.store.captureFps),
             bufferSize: Number(settings.store.bufferSize),
@@ -58,7 +48,20 @@ export default definePlugin({
             setBufferSize: value => { settings.store.bufferSize = value; },
             setMode: value => { settings.store.mode = value; },
             setStrength: value => { settings.store.strength = value; }
-        }))
+        });
+
+type DisplayCapture = MediaDevices["getDisplayMedia"];
+let original: DisplayCapture | undefined;
+let wrapper: DisplayCapture | undefined;
+let active = false;
+
+export default definePlugin({
+    name: "FrameBlendingVesktop",
+    description: "Experimental bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
+    authors: [{ name: "FrameBlending contributors", id: 0n }],
+    settings,
+    contextMenus: {
+        "stream-context": (children, props) => addFrameBlendingMenu(children, props, readControls)
     },
     start() {
         if (active) return;
@@ -85,10 +88,12 @@ export default definePlugin({
             }, () => active && devices.getDisplayMedia === wrapper);
         };
         devices.getDisplayMedia = wrapper;
+        startPickerSettings(readControls);
         console.info("[FrameBlending standalone] Hook installed");
     },
     stop() {
         active = false;
+        stopPickerSettings();
         clearDiagnostics();
         resetStreamDiagnostics();
         if (original && navigator.mediaDevices.getDisplayMedia === wrapper) navigator.mediaDevices.getDisplayMedia = original;

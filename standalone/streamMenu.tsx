@@ -21,7 +21,7 @@ interface Controls {
     setAdaptive30(value: boolean): void;
     setBackend(value: Backend): void;
 }
-type ReadControls = () => Controls;
+export type ReadControls = () => Controls;
 type Report = ReturnType<typeof getStreamDiagnostics>;
 const presets = [
     { label: "Low latency", fps: 120, buffer: 4, strength: 75 },
