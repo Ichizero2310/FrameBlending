@@ -1,4 +1,6 @@
-# FrameBlending for Vesktop
+# FrameBlendingForDiscord
+
+> **FrameBlendingForDiscord — an unofficial Vencord plugin specifically for Vesktop on Windows.** The current [v0.1.0 release](https://github.com/Ichizero2310/FrameBlending/releases/tag/v0.1.0) requires no bridge. See the [current installation guide](https://github.com/Ichizero2310/FrameBlending/tree/feature/standalone-plugin). Official Discord Desktop and browser Discord are not supported. The documentation below describes the legacy v0.9.0 prototype.
 
 **v0.9.0 · Experimental pre-release · Windows x64 · GPL-3.0-or-later**
 
