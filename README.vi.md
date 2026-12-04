@@ -1,4 +1,6 @@
-# FrameBlending cho Vesktop — v0.1.0
+# FrameBlendingForDiscord — v0.1.0
+
+**Plugin Vencord dành riêng cho Vesktop trên Windows. Không hỗ trợ Discord Desktop chính thức hoặc Discord trên trình duyệt.**
 
 [Bản tiếng Anh](README.md) · [Ghi chú phát hành](RELEASE_NOTES.md)
 
