@@ -1,0 +1,18 @@
+.fb95-center{color:var(--text-normal,#ddd);font-size:13px;display:flex;flex-direction:column;gap:12px;padding:4px 2px 12px}
+.fb95-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fb95-muted{color:var(--text-muted,#a4a6ae);font-size:12px;line-height:1.4}
+.fb95-status{font-weight:600}.fb95-active{color:var(--text-positive,#3ba55c)}
+.fb95-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fb95-metric,.fb95-graph{background:var(--background-secondary,#292b31);border:1px solid var(--border-subtle,rgba(128,128,128,.18));border-radius:8px;padding:10px}
+.fb95-metric{display:flex;flex-direction:column;gap:4px;min-width:0}.fb95-metric strong{font-size:25px;font-variant-numeric:tabular-nums}
+.fb95-metric span,.fb95-metric small{color:var(--text-muted,#a4a6ae);font-size:11px}
+.fb95-graph svg{display:block;width:100%;max-height:130px}.fb95-empty{padding:20px;text-align:center;color:var(--text-muted,#a4a6ae)}
+.fb95-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-muted,#a4a6ae)}.fb95-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.fb95-summary{font-size:12px}.fb95-section{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border-subtle,rgba(128,128,128,.18));padding-top:12px}
+.fb95-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}.fb95-toggle input{width:17px;height:17px;accent-color:#5865f2}
+.fb95-presets,.fb95-fields{display:flex;flex-wrap:wrap;gap:8px}
+.fb95-presets button,.fb95-copy,.fb95-advanced,.fb95-field select{font:inherit;color:inherit;background:var(--background-secondary,#292b31);border:1px solid var(--border-subtle,rgba(128,128,128,.2));border-radius:6px;padding:8px 10px}
+.fb95-presets button{flex:1;cursor:pointer}.fb95-presets button[aria-pressed=true]{border-color:#5865f2;box-shadow:inset 0 0 0 1px #5865f2}
+.fb95-field{display:flex;flex:1;flex-direction:column;min-width:125px;gap:5px}.fb95-field span{font-size:12px;color:var(--text-muted,#a4a6ae)}.fb95-field select{width:100%}
+.fb95-advanced{text-align:left;cursor:pointer}.fb95-copy{cursor:pointer}.fb95-copy:disabled{cursor:default;opacity:.45}
+.fb95-center button:focus-visible,.fb95-center select:focus-visible,.fb95-center input:focus-visible{outline:2px solid #5865f2;outline-offset:2px}

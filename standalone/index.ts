@@ -39,18 +39,26 @@ export default definePlugin({
     authors: [{ name: "FrameBlending contributors", id: 0n }],
     settings,
     contextMenus: {
-        "stream-context": (children, props) => addFrameBlendingMenu(children, props, {
+        "stream-context": (children, props) => addFrameBlendingMenu(children, props, () => ({
             enabled: settings.store.blendNextShare !== false,
             captureFps: Number(settings.store.captureFps),
             bufferSize: Number(settings.store.bufferSize),
             mode: settings.store.mode === "Soft" ? "Soft" : "Even",
             strength: Number(settings.store.strength),
+            showMonitor: settings.store.showMonitor === true,
+            reuseTexture: settings.store.reuseTexture !== false,
+            adaptive30: settings.store.adaptive30 === true,
+            backend: settings.store.backend === "Canvas2D" || settings.store.backend === "Auto" ? settings.store.backend : "WebGL2",
+            setMonitor: value => { settings.store.showMonitor = value; },
+            setReuseTexture: value => { settings.store.reuseTexture = value; },
+            setAdaptive30: value => { settings.store.adaptive30 = value; },
+            setBackend: value => { settings.store.backend = value; },
             setEnabled: value => { settings.store.blendNextShare = value; },
             setCaptureFps: value => { settings.store.captureFps = value; },
             setBufferSize: value => { settings.store.bufferSize = value; },
             setMode: value => { settings.store.mode = value; },
             setStrength: value => { settings.store.strength = value; }
-        })
+        }))
     },
     start() {
         if (active) return;

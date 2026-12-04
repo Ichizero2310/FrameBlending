@@ -1,4 +1,4 @@
-# FrameBlending v0.9.5 stream UI experiment
+# FrameBlending v0.9.5b Control Center
 
 Windows stock Vesktop. Download the successful CI artifact, extract it, select dist in Vesktop Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. No v0.8, Node.js, Git, pnpm or separate bridge on the user's computer.
 
@@ -16,3 +16,8 @@ Test 720p60, 240 capture target, Even, 100%, WebGL2, Adaptive 30 off, Show Monit
 ## v0.9.5 stream UI
 
 Right-click your own active stream tile in Discord's main voice/video view. The native stream-context menu adds FrameBlending with capture/render FPS, frames per blend, dropped frames, output p95 and Copy diagnostics. Values are a snapshot at menu opening; reopen for updated readings. Stale readings are flagged. The engine overlay remains optional; the menu does not require Show Monitor. The blend toggle and quick settings (capture target, buffer, mode, strength) apply to the NEXT share; stop and restart sharing. Other users' streams are not modified. No DOM selector patch or separate Vesktop bridge. No automatic report upload. If clipboard copy fails, see console. The UI is experimental; a permanent toolbar button and live in-menu graph are not implemented yet. Full runtime menu placement and build must be verified. Capture selection and blending algorithm remain as in v0.9.4.
+
+
+## v0.9.5b UI/UX update
+
+Right-click your own stream and choose FrameBlending Control Center. The old nested submenu is replaced by a Discord modal. It refreshes once per second; the engine produces real samples about every three seconds. Chart retains up to 21 samples from the last 60 seconds for the current session; no invented values or lines across long gaps. Metrics show a dash when unavailable and flag stale data. No overlay required. Advanced settings are collapsed. Presets apply to the NEXT share: Low latency = 120/4/75%, Balanced = 240/8/100%, Quality = 360/8/100%; all use Even/WebGL2, texture reuse on and Adaptive 30 off. Targets are requests only. Copy diagnostics includes history and UI version. Native context menu remains the entry point, no permanent toolbar button yet. Engine and capture files are unchanged from v0.9.5. Runtime UI, keyboard navigation and modal placement need verification on Windows. Full-screen sharing may show this dialog or overlay to viewers.

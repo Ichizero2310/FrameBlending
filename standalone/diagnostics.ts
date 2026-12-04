@@ -28,11 +28,13 @@ let sessionOwner: MediaStreamTrack | undefined;
 let captureReport: CaptureReport | undefined;
 let liveReport: LiveReport | undefined;
 let updatedAt: number | undefined;
+let history: Array<{ at: number; input: number; output: number; skipped: number; dropped: number | null }> = [];
 export function resetStreamDiagnostics() {
     sessionOwner = undefined;
     captureReport = undefined;
     liveReport = undefined;
     updatedAt = undefined;
+    history = [];
 }
 export function finishStreamDiagnostics(raw: MediaStreamTrack) {
     if (sessionOwner === raw) resetStreamDiagnostics();
@@ -41,10 +43,12 @@ export function publishLiveStats(raw: MediaStreamTrack, stats: LiveReport) {
     if (sessionOwner !== raw || raw.readyState !== "live") return;
     liveReport = stats;
     updatedAt = Date.now();
+    history.push({ at: updatedAt, input: stats.inputFps, output: stats.outputFps, skipped: stats.skippedBuckets, dropped: stats.processorDiscarded });
+    history = history.filter(s => s.at >= Date.now() - 60000).slice(-21);
 }
 export function getStreamDiagnostics() {
     if (!sessionOwner || sessionOwner.readyState !== "live" || !captureReport) return null;
-    return { capture: captureReport, live: liveReport, updatedAt };
+    return { capture: captureReport, live: liveReport, updatedAt, history: history.slice() };
 }
 
 let panel: HTMLDivElement | undefined;
@@ -80,7 +84,7 @@ export function publishDiagnostics(report: CaptureReport, visible: boolean, raw:
     }
     const snapshot = JSON.stringify(report, null, 2);
     const label = document.createElement("div");
-    label.textContent = "FrameBlending 0.9.5 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
+    label.textContent = "FrameBlending 0.9.5b · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
     const copy = document.createElement("button");
     copy.textContent = "Copy diagnostics";
     copy.onclick = () => { void navigator.clipboard.writeText(snapshot).then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Copy failed; see console"; }); };
