@@ -16,3 +16,5 @@
 .fb95-field{display:flex;flex:1;flex-direction:column;min-width:125px;gap:5px}.fb95-field span{font-size:12px;color:var(--text-muted,#a4a6ae)}.fb95-field select{width:100%}
 .fb95-advanced{text-align:left;cursor:pointer}.fb95-copy{cursor:pointer}.fb95-copy:disabled{cursor:default;opacity:.45}
 .fb95-center button:focus-visible,.fb95-center select:focus-visible,.fb95-center input:focus-visible{outline:2px solid #5865f2;outline-offset:2px}
+
+.fb95-field select{min-height:34px;box-sizing:border-box}

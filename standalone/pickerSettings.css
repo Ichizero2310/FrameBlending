@@ -8,3 +8,100 @@
 .fb-picker-settings input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand-500,#5865f2)}
 .fb-picker-settings details[open]{display:grid;gap:9px}.fb-picker-settings details>*:not(summary){margin-top:9px}.fb-picker-settings summary{cursor:pointer;font-weight:600}
 .fb-picker-settings :is(button,select,input,summary):focus-visible{outline:2px solid var(--brand-500,#5865f2);outline-offset:2px}
+
+.fb-picker-settings{background:var(--background-secondary,#313338);color:var(--fb-fg,var(--text-normal,#dbdee1));border-color:var(--fb-border,#41434a)}
+.fb-picker-presets button{min-height:32px;white-space:normal}
+.fb-picker-field select{width:100%}
+
+/* FrameBlending controls follow Discord's theme; native select popups also need color-scheme. */
+.fb-picker-settings,.fb95-center {
+    color-scheme: dark;
+    --fb-field-bg: var(--input-background, var(--background-tertiary, #2b2d31));
+    --fb-popup-bg: var(--background-floating, #232428);
+    --fb-fg: var(--text-normal, #dbdee1);
+    --fb-muted: var(--text-muted, #b5bac1);
+    --fb-border: var(--border-subtle, #41434a);
+    --fb-accent: var(--brand-500, #5865f2);
+    --fb-hover: var(--background-modifier-hover, #393b41);
+    --fb-switch-off: var(--interactive-muted, #6d6f78);
+}
+.theme-light .fb-picker-settings,.theme-light .fb95-center {
+    color-scheme: light;
+    --fb-field-bg: var(--input-background, var(--background-tertiary, #e3e5e8));
+    --fb-popup-bg: var(--background-floating, #fff);
+    --fb-fg: var(--text-normal, #313338);
+    --fb-muted: var(--text-muted, #4e5058);
+    --fb-border: var(--border-subtle, #c4c7cd);
+    --fb-hover: var(--background-modifier-hover, #e3e5e8);
+}
+.fb-picker-settings select,.fb95-center select {
+    color-scheme: inherit;
+    color: var(--fb-fg);
+    background-color: var(--fb-field-bg);
+    border: 1px solid var(--fb-border);
+    min-height: 34px;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+.fb-picker-settings select option,.fb95-center select option,
+.fb-picker-settings select optgroup,.fb95-center select optgroup {
+    color: var(--fb-fg);
+    background-color: var(--fb-popup-bg);
+}
+.fb-picker-settings button,.fb95-center button {
+    color: var(--fb-fg);
+    border-color: var(--fb-border);
+    background-color: var(--fb-field-bg);
+}
+.fb-picker-settings button:hover,.fb95-center button:not(:disabled):hover {
+    background-color: var(--fb-hover);
+}
+.fb-picker-settings button[aria-pressed="true"],.fb95-center button[aria-pressed="true"] {
+    color: #fff;
+    background-color: var(--fb-accent);
+    border-color: var(--fb-accent);
+}
+.fb-picker-settings .fb-picker-muted,.fb-picker-field span,.fb95-center .fb95-muted,.fb95-field span {
+    color: var(--fb-muted);
+}
+.fb-picker-settings input[type="checkbox"],.fb95-center input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 22px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fb-switch-off);
+    cursor: pointer;
+    margin: 0;
+}
+.fb-picker-settings input[type="checkbox"]::after,.fb95-center input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+}
+.fb-picker-settings input[type="checkbox"]:checked,.fb95-center input[type="checkbox"]:checked {
+    background: var(--fb-accent);
+}
+.fb-picker-settings input[type="checkbox"]:checked::after,.fb95-center input[type="checkbox"]:checked::after {
+    transform: translateX(14px);
+}
+.fb-picker-settings :is(button,select,input,summary):focus-visible,.fb95-center :is(button,select,input,summary):focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+}
+@media (forced-colors: active) {
+    .fb-picker-settings input[type="checkbox"],.fb95-center input[type="checkbox"] {
+        appearance: auto;
+        -webkit-appearance: auto;
+    }
+    .fb-picker-settings input[type="checkbox"]::after,.fb95-center input[type="checkbox"]::after { content: none; }
+}

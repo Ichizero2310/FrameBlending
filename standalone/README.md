@@ -1,4 +1,4 @@
-# FrameBlending v0.9.5c Picker UI
+# FrameBlending v0.9.5d Theme Polish
 
 Windows stock Vesktop. Download the successful CI artifact, extract it, select dist in Vesktop Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. No v0.8, Node.js, Git, pnpm or separate bridge on the user's computer.
 
@@ -25,3 +25,7 @@ Right-click your own stream and choose FrameBlending Control Center. The old nes
 ## v0.9.5c Screen Share Picker
 
 On Windows Vesktop, select a source and find FrameBlending directly below Stream Settings. All existing plugin settings are available, with presets and collapsed advanced options. These controls share the same persisted Vencord settings as Control Center; changes apply to the next share and persist even if the picker is cancelled. The plugin never clicks Go Live or alters the source selection, native audio or quality controls. The scoped DOM integration uses Vesktop's vcd-screen-picker-quality, card and preview classes; if these change or the matching card is ambiguous, the panel is not inserted. Existing plugin settings and stream Control Center remain available. Observer is disconnected and panel removed when disabled. Engine and capture algorithm unchanged. Full runtime integration needs Windows testing; no separate bridge or Vesktop rebuild required.
+
+## v0.9.5d dark theme polish
+
+Fix low-contrast native select popups by explicitly setting scoped color-scheme, foreground and option backgrounds. Discord theme tokens with dark fallbacks are used for fields, buttons and switches; light theme has a separate override. The native select is retained for keyboard accessibility. Both picker and Control Center use the same palette. No changes to capture, blending, presets or settings values. Native popup styling can vary with Electron/Windows, so verify the opened dropdown on Windows. If it still ignores the color scheme, replace only the select UI with a themed custom control in a subsequent revision.

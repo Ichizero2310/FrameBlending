@@ -56,6 +56,6 @@ jobs:
           tar -czf package/Corresponding-Source.tar.gz -C corresponding-source .
       - uses: actions/upload-artifact@v4
         with:
-          name: FrameBlending-v095c-experimental-Vencord
+          name: FrameBlending-v095d-experimental-Vencord
           path: package/
           if-no-files-found: error
