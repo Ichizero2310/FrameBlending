@@ -31,8 +31,10 @@ jobs:
       - name: Copy standalone plugin
         run: |
           mkdir -p upstream/src/userplugins/frameBlendingVesktop
-          cp standalone/*.ts upstream/src/userplugins/frameBlendingVesktop/
+          cp standalone/index.ts standalone/capture.ts standalone/diagnostics.ts standalone/policy.mjs standalone/policy.d.mts upstream/src/userplugins/frameBlendingVesktop/
           cp payload/frameBlendingVesktop/engine.ts upstream/src/userplugins/frameBlendingVesktop/
+      - name: Test capture policy
+        run: node --test standalone/policy.test.mjs
       - name: Build Vencord
         working-directory: upstream
         run: pnpm build --dev
@@ -51,10 +53,10 @@ jobs:
           mkdir corresponding-source
           tar -xf upstream-source.tar -C corresponding-source
           mkdir -p corresponding-source/src/userplugins/frameBlendingVesktop
-          cp upstream/src/userplugins/frameBlendingVesktop/*.ts corresponding-source/src/userplugins/frameBlendingVesktop/
+          cp -r upstream/src/userplugins/frameBlendingVesktop/. corresponding-source/src/userplugins/frameBlendingVesktop/
           tar -czf package/Corresponding-Source.tar.gz -C corresponding-source .
       - uses: actions/upload-artifact@v4
         with:
-          name: FrameBlending-v092-experimental-Vencord
+          name: FrameBlending-v093-experimental-Vencord
           path: package/
           if-no-files-found: error

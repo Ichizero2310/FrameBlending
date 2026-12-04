@@ -2,6 +2,7 @@
 import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
 import { blendApprovedStream } from "./capture";
+import { clearDiagnostics } from "./diagnostics";
 
 const settings = definePluginSettings({
     captureFps: { type: OptionType.SELECT, description: "Internal capture target (actual FPS depends on capture source)", options: [
@@ -16,6 +17,7 @@ const settings = definePluginSettings({
     backend: { type: OptionType.SELECT, description: "GPU rendering backend", options: [
         { label: "WebGL2", value: "WebGL2", default: true }, { label: "Auto", value: "Auto" }, { label: "Canvas2D", value: "Canvas2D" }
     ] },
+    adaptive30: { type: OptionType.BOOLEAN, description: "Opt in to 30 FPS output if measured capture can support at least 1.8 frames per blend, but not 60 FPS output. May reduce stream smoothness.", default: false },
     showMonitor: { type: OptionType.BOOLEAN, description: "Show local engine FPS overlay (may appear in entire-screen shares)", default: false }
 });
 
@@ -48,7 +50,8 @@ export default definePlugin({
                 mode: settings.store.mode === "Soft" ? "Soft" : "Even",
                 strength: Number(settings.store.strength),
                 backend: settings.store.backend === "Auto" || settings.store.backend === "Canvas2D" ? settings.store.backend : "WebGL2",
-                showMonitor: settings.store.showMonitor === true
+                showMonitor: settings.store.showMonitor === true,
+                adaptive30: settings.store.adaptive30 === true
             }, () => active && devices.getDisplayMedia === wrapper);
         };
         devices.getDisplayMedia = wrapper;
@@ -56,6 +59,7 @@ export default definePlugin({
     },
     stop() {
         active = false;
+        clearDiagnostics();
         if (original && navigator.mediaDevices.getDisplayMedia === wrapper) navigator.mediaDevices.getDisplayMedia = original;
         original = undefined;
         wrapper = undefined;
