@@ -1,4 +1,6 @@
-# FrameBlending v0.1.0 — standalone plugin
+# FrameBlendingForDiscord — v0.1.0
+
+**An unofficial Vencord plugin designed specifically for Vesktop on Windows. Official Discord Desktop and browser Discord are not supported.**
 
 The v0.9.5d development snapshot is the v0.1.0 release baseline. Only version labels and documentation changed; the capture and blending algorithms are unchanged. Historical development notes below retain their original version identifiers. See the [installation guide](../README.md).
 
