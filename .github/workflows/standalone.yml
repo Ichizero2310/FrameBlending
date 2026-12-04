@@ -1,7 +1,7 @@
 name: Standalone Vencord experimental build
 on:
   push:
-    branches: [feature/standalone-plugin]
+    branches: [feature/window-capture]
     paths:
       - 'standalone/**'
       - '.github/workflows/standalone.yml'
@@ -56,6 +56,6 @@ jobs:
           tar -czf package/Corresponding-Source.tar.gz -C corresponding-source .
       - uses: actions/upload-artifact@v4
         with:
-          name: FrameBlending-v0.1.0-Vencord
+          name: FrameBlending-v0.1.1-exp1-WindowCapture
           path: package/
           if-no-files-found: error

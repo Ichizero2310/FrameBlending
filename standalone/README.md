@@ -1,4 +1,4 @@
-# FrameBlendingForDiscord — v0.1.0
+# FrameBlendingForDiscord v0.1.1-exp.1 — Window Capture
 
 **An unofficial Vencord plugin designed specifically for Vesktop on Windows. Official Discord Desktop and browser Discord are not supported.**
 
@@ -33,3 +33,7 @@ On Windows Vesktop, select a source and find FrameBlending directly below Stream
 ## v0.9.5d dark theme polish
 
 Fix low-contrast native select popups by explicitly setting scoped color-scheme, foreground and option backgrounds. Discord theme tokens with dark fallbacks are used for fields, buttons and switches; light theme has a separate override. The native select is retained for keyboard accessibility. Both picker and Control Center use the same palette. No changes to capture, blending, presets or settings values. Native popup styling can vary with Electron/Windows, so verify the opened dropdown on Windows. If it still ignores the color scheme, replace only the select UI with a themed custom control in a subsequent revision.
+
+## Experimental window capture
+
+Window sources now test direct max-only, ideal+max and ideal-only frame-rate constraints, then a single approved clone with max-only. Each test warms up for 500ms and reads the actual candidate for two 1.5s intervals; the qualifying FPS is the minimum of wall rate, valid timestamp rate and interval rates. Incomplete samples cannot activate blending. Stops at first qualifying profile. Existing policy (81 FPS for 60 output, optional 54 for adaptive 30) remains unchanged. Up to roughly 14 seconds of sampling plus constraint and setup overhead if all four fail. Whole-screen capture uses the previous preflight logic. New diagnostic fields include profile constraints, intervals, processor counters where exposed, arrival gaps and completion. No new capture permissions or source selection, no native capture backend, no synthetic frames. Original constraints restored on failure; original audio preserved. Verify window preflight, video/audio, stopping, fallback and whole-screen regression on Windows. Experimental branch only; published v0.1.0 remains unchanged.

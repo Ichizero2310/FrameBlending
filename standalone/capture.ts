@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { createBlendedStream } from "./engine";
 import { publishDiagnostics, type CaptureReport } from "./diagnostics";
-import { selectOutput } from "./policy.mjs";
+import { selectOutput, stableProbeRate, windowCaptureProfiles } from "./policy.mjs";
+import { dropPercent, summarizeIntervals } from "./timing.mjs";
 
 export interface BlendConfig { captureFps: number; strength: number; mode: "Even" | "Soft"; backend: "Auto" | "WebGL2" | "Canvas2D"; showMonitor: boolean; adaptive30: boolean; bufferSize: number; reuseTexture: boolean; }
 const SAMPLE_MS = 3000;
@@ -9,6 +10,8 @@ const SAMPLE_MS = 3000;
 type ProbeFrame = { timestamp: number; close(): void };
 type ProcessorConstructor = new (options: { track: MediaStreamTrack; maxBufferSize: number }) => {
     readable: ReadableStream<ProbeFrame>;
+    readonly totalFrames?: number;
+    readonly discardedFrames?: number;
 };
 
 function describeTrack(track: MediaStreamTrack) {
@@ -64,6 +67,72 @@ async function measureCapture(track: MediaStreamTrack, owner: MediaStreamTrack, 
 
 
 
+// Only Window Capture uses this direct probe. No hidden extra clone.
+// Chromium's processor readable cancellation detaches the reader, not the track.
+// Always verify readyState before handing the original track to the engine.
+async function measureWindowCapture(track: MediaStreamTrack, owner: MediaStreamTrack, stillEnabled: () => boolean) {
+    const Processor = (globalThis as unknown as { MediaStreamTrackProcessor?: ProcessorConstructor }).MediaStreamTrackProcessor;
+    if (!Processor) throw new Error("MediaStreamTrackProcessor unavailable");
+    const warmupMs = 500, intervalMs = 1500, sampleMs = intervalMs * 2;
+    const processor = new Processor({ track, maxBufferSize: 8 });
+    const reader = processor.readable.getReader();
+    const start = performance.now(), sampleStart = start + warmupMs, deadline = sampleStart + sampleMs;
+    let first: number | undefined, last: number | undefined, prevArrival: number | undefined;
+    let count = 0, complete = false, naturalEnd = false;
+    const intervalCounts = [0, 0], gaps: number[] = [];
+    let totalStart: number | undefined, discardedStart: number | undefined;
+    let totalEnd: number | undefined, discardedEnd: number | undefined;
+    const live = () => stillEnabled() && owner.readyState === "live" && track.readyState === "live";
+    const cancel = () => { void reader.cancel().catch(() => {}); };
+    const warmup = setTimeout(() => {
+        totalStart = processor.totalFrames;
+        discardedStart = processor.discardedFrames;
+    }, warmupMs);
+    const timeout = setTimeout(() => {
+        totalEnd = processor.totalFrames; discardedEnd = processor.discardedFrames;
+        complete = live(); cancel();
+    }, warmupMs + sampleMs);
+    const watchdog = setInterval(() => { if (!live()) cancel(); }, 100);
+    try {
+        while (live() && performance.now() < deadline) {
+            const { value, done } = await reader.read();
+            if (done || !value) { naturalEnd = !complete; break; }
+            try {
+                const now = performance.now();
+                if (now < sampleStart || now >= deadline) continue;
+                if (first === undefined) first = value.timestamp;
+                last = value.timestamp;
+                if (prevArrival !== undefined) gaps.push(now - prevArrival);
+                prevArrival = now;
+                count++;
+                intervalCounts[Math.min(1, Math.floor((now - sampleStart) / intervalMs))]++;
+            } finally { value.close(); }
+        }
+        if (!naturalEnd && live() && performance.now() >= deadline) complete = true;
+    } finally {
+        clearTimeout(warmup); clearTimeout(timeout); clearInterval(watchdog);
+        totalEnd ??= processor.totalFrames; discardedEnd ??= processor.discardedFrames;
+        await reader.cancel().catch(() => {});
+        reader.releaseLock();
+    }
+    const round = (n: number) => Math.round(n * 10) / 10;
+    const delta = (a: number | undefined, b: number | undefined) =>
+        a !== undefined && b !== undefined && b >= a ? b - a : null;
+    const total = delta(totalStart, totalEnd), discarded = delta(discardedStart, discardedEnd);
+    const inputFps = round(count * 1000 / sampleMs);
+    const timestampFps = first !== undefined && last !== undefined && last > first
+        ? round((count - 1) * 1e6 / (last - first)) : null;
+    const intervalFps = intervalCounts.map(n => round(n * 1000 / intervalMs));
+    complete = complete && live();
+    return {
+        ...describeTrack(track), frames: count, durationMs: sampleMs, warmupMs, complete,
+        inputFps, timestampFps, intervalFps, processorTotal: total, processorDiscarded: discarded,
+        processorTotalFps: total === null ? null : round(total * 1000 / sampleMs),
+        processorDropPct: dropPercent(discarded, total), arrivalGapMs: summarizeIntervals(gaps),
+        measured: stableProbeRate(inputFps, timestampFps, intervalFps, complete)
+    };
+}
+
 export async function blendApprovedStream(stream: MediaStream, config: BlendConfig, stillEnabled: () => boolean): Promise<MediaStream> {
     const raw = stream.getVideoTracks()[0];
     if (!raw || raw.readyState !== "live" || !stillEnabled()) return stream;
@@ -71,7 +140,7 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
     const previous = raw.getConstraints();
     const requestedOutput = Math.min(60, Math.max(1, before.frameRate || 30));
     const target = [120, 180, 240, 360, 480].includes(config.captureFps) ? config.captureFps : 240;
-    const report: CaptureReport = { version: "0.1.0", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
+    const report: CaptureReport = { version: "0.1.1-exp.1", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
     let candidate: MediaStreamTrack | undefined;
     let committed = false;
     const emit = () => { if (stillEnabled()) publishDiagnostics(report, config.showMonitor, raw); };
@@ -79,19 +148,28 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
     try {
         // Change the already approved track directly first. A clone cannot raise the physical source rate by itself.
         // No new capture request, source enumeration, source-ID guessing or picker bypass.
-        for (const method of ["approved-track", "approved-clone"] as const) {
+        const isWindow = before.displaySurface === "window";
+        const profiles = isWindow ? windowCaptureProfiles(target) : [
+            { method: "approved-track", clone: false, frameRate: { ideal: target, max: target } },
+            { method: "approved-clone", clone: true, frameRate: { ideal: target, max: target } }
+        ];
+        for (const profile of profiles) {
+            const { method } = profile;
             if (!stillEnabled() || raw.readyState !== "live") break;
-            if (method === "approved-clone") {
+            report.reason = "Measuring " + method;
+            emit();
+            if (profile.clone) {
                 await raw.applyConstraints(previous);
                 candidate = raw.clone();
             } else candidate = raw;
             try {
-                // Explicitly replace the original quality wrapper's frame-rate cap.
-                await candidate.applyConstraints({ ...previous, frameRate: { ideal: target, max: target } });
-                const stats = await measureCapture(candidate, raw, stillEnabled);
-                const measured = Math.min(stats.inputFps, stats.timestampFps ?? stats.inputFps);
+                // Preserve selected source, audio and other constraints. Only vary frameRate.
+                await candidate.applyConstraints({ ...previous, frameRate: profile.frameRate });
+                const stats = isWindow ? await measureWindowCapture(candidate, raw, stillEnabled)
+                    : await measureCapture(candidate, raw, stillEnabled);
+                const measured = "measured" in stats ? stats.measured : Math.min(stats.inputFps, stats.timestampFps ?? stats.inputFps);
                 const choice = selectOutput(measured, requestedOutput, config.adaptive30);
-                report.samples.push({ method, ...stats, measured });
+                report.samples.push({ method, ...stats, measured, constraints: profile.frameRate, probeMode: isWindow ? "direct" : "legacy-clone" });
                 console.info("[FrameBlending standalone] Preflight", JSON.stringify({ method, ...stats, output: requestedOutput, measured, surface: report.surface }));
                 if (choice && stillEnabled() && raw.readyState === "live" && candidate.readyState === "live") {
                     const result = createBlendedStream(stream, candidate, choice, before.height ?? 720, raw.contentHint,

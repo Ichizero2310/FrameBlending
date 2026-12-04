@@ -20,7 +20,7 @@ function build(read: ReadControls) {
     const root = make("section", undefined, "fb-picker-settings");
     root.setAttribute("aria-label", "FrameBlending settings");
     const header = make("div", undefined, "fb-picker-row");
-    header.append(make("strong", "FrameBlending"), make("small", "v0.1.0", "fb-picker-muted"));
+    header.append(make("strong", "FrameBlending"), make("small", "v0.1.1-exp.1", "fb-picker-muted"));
     root.append(header);
     const body = make("div", undefined, "fb-picker-body");
     const syncs: Array<() => void> = [];

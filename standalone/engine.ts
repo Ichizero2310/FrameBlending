@@ -171,7 +171,7 @@ function createWebGLRenderer(w: number, h: number, reuseTexture: boolean): Blend
                     return;
                 } catch {
                     reuseAllowed = false;
-                    console.warn("[FrameBlending v0.1.0] Texture reuse failed; using texImage2D");
+                    console.warn("[FrameBlending v0.1.1-exp.1] Texture reuse failed; using texImage2D");
                 }
             }
             gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, source);
@@ -239,7 +239,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
         try { renderer = createWebGLRenderer(w, h, reuseTexture); }
         catch (error) {
             if (backend === "WebGL2") throw error;
-            console.warn("[FrameBlending v0.1.0] WebGL2 setup failed; using Canvas2D:", error);
+            console.warn("[FrameBlending v0.1.1-exp.1] WebGL2 setup failed; using Canvas2D:", error);
             renderer = createCanvasRenderer(w, h);
         }
     }
@@ -285,7 +285,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
             monitor = document.createElement("div");
             monitor.setAttribute("role", "status");
             Object.assign(monitor.style, { position: "fixed", bottom: "12px", right: "12px", zIndex: "10000", pointerEvents: "none", padding: "8px 12px", borderRadius: "6px", background: "rgba(20,22,28,.92)", color: "#eef2f8", font: "12px system-ui", whiteSpace: "pre-line", boxShadow: "0 2px 8px #0005" });
-            monitor.textContent = "FrameBlending v0.1.0 · starting";
+            monitor.textContent = "FrameBlending v0.1.1-exp.1 · starting";
             document.body.appendChild(monitor);
         } catch { monitor?.remove(); monitor = undefined; }
     }
@@ -307,7 +307,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
         if (processorTrack !== input) processorTrack.stop();
         source.getTracks().forEach(t => t.stop());
         renderer.dispose();
-        console.log("[FrameBlending v0.1.0] stopped");
+        console.log("[FrameBlending v0.1.1-exp.1] stopped");
     }
     function onSourceEnded() {
         if (stopped) return;
@@ -405,7 +405,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
                             submitMsPerInput: Number((processingMs / Math.max(1, received)).toFixed(3))
                         };
                         if (originalVideo) publishLiveStats(originalVideo, liveStats);
-                        console.log("[FrameBlending v0.1.0] Live stats:", JSON.stringify(liveStats));
+                        console.log("[FrameBlending v0.1.1-exp.1] Live stats:", JSON.stringify(liveStats));
                         if (monitor) {
                             monitor.textContent = `FrameBlending · ${renderer.backend} · ${w}×${h}\n${(received / seconds).toFixed(1)} input → ${(emitted / seconds).toFixed(1)} render FPS\n${(blended / Math.max(1, emitted)).toFixed(2)} frames/blend · ${missed} skipped\nDropped: ${discardedDelta ?? "?"} · Buffer ${bufferSize} · Output p95 ${outputTiming.p95 ?? "?"} ms`;
                         }
@@ -420,13 +420,13 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
                 } finally { frame.close(); }
             }
         } catch (error) {
-            if (!stopped) console.error("[FrameBlending v0.1.0] Processing failed:", error);
+            if (!stopped) console.error("[FrameBlending v0.1.1-exp.1] Processing failed:", error);
         } finally {
             if (!stopped) onSourceEnded();
             try { reader.releaseLock(); } catch { }
         }
     }
-    console.log("[FrameBlending v0.1.0] Active:", JSON.stringify({ version: "0.1.0", backend: renderer.backend, mode, strength: strengthPercent, width: w, height: h, targetOutputFps: fps, bufferSizeRequested: bufferSize, reuseTexture, input: { width, height, frameRate: input.getSettings().frameRate } }));
+    console.log("[FrameBlending v0.1.1-exp.1] Active:", JSON.stringify({ version: "0.1.1-exp.1", backend: renderer.backend, mode, strength: strengthPercent, width: w, height: h, targetOutputFps: fps, bufferSizeRequested: bufferSize, reuseTexture, input: { width, height, frameRate: input.getSettings().frameRate } }));
     void run();
     return result;
 }
