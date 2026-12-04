@@ -1,4 +1,6 @@
-# FrameBlending v0.9.5d Theme Polish
+# FrameBlending v0.1.0 — standalone plugin
+
+The v0.9.5d development snapshot is the v0.1.0 release baseline. Only version labels and documentation changed; the capture and blending algorithms are unchanged. Historical development notes below retain their original version identifiers. See the [installation guide](../README.md).
 
 Windows stock Vesktop. Download the successful CI artifact, extract it, select dist in Vesktop Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. No v0.8, Node.js, Git, pnpm or separate bridge on the user's computer.
 

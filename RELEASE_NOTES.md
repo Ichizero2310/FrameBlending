@@ -1,29 +1,20 @@
-# FrameBlending v0.9.0 — Vencord Plugin Integration
+# FrameBlending v0.1.0 — First standalone release
 
-Experimental pre-release for Windows Vesktop.
+The v0.9.5d development baseline is now named v0.1.0. The capture and blending algorithms, plugin name and existing settings keys are unchanged.
 
-### What's new
+## Highlights
 
-- Moves capture, blending and preferences into the `FrameBlendingVesktop` Vencord userplugin.
-- Adds a renderer bridge to the approved Vesktop screen-sharing path.
-- Direct MediaStream output with original audio tracks; no projector, OBS or virtual camera.
-- WebGL2/Canvas2D/Auto, Even/Soft, capture targets up to 480 FPS and optional performance overlay.
-- Windows x64 local-build installer with guarded v0.8 migration, source backups, build logs and launcher.
+- Stock Windows Vesktop support through a prebuilt Vencord dist; no bridge, v0.8 or developer tools required on the user PC.
+- High-FPS approved track / clone capture, WebGL2 frame blending, original audio tracks, normal-share fallback.
+- Processor buffer selection, texture reuse, frame pacing diagnostics.
+- Settings in Screen Share Picker, native stream Control Center, real 60-second performance history, presets and themed controls.
 
-### Downloads
+## Download
 
-- `FrameBlending-Vesktop-v09-Setup.exe`: unsigned Windows local-build installer. **Requires working v0.8 plus existing Vencord/Vesktop development checkouts and dependencies.** Not a standalone client installer.
-- `FrameBlending-Vesktop-v09-Source.zip`: complete modification/installer source and bilingual guides (upstream repositories not bundled).
-- `SHA256SUMS.txt`: SHA-256 checksums of the two release assets.
+Use the ZIP from the successful v0.1.0 standalone workflow artifact `FrameBlending-v0.1.0-Vencord`. See [README](README.md) for installation. This is a prebuilt Vencord bundle, not the legacy installer. Source archive and upstream commit are included.
 
-Read the repository README before installation. New users without v0.8 need the manual source integration guide.
+## Verification and known limitations
 
-### Known limitations / verification
+Development test: 179.2 input FPS / 59 render FPS / 3.04 samples per blend, 2.5% processor drops, 3 skipped buckets. v0.9.5d CI passed; user reported UI acceptable. v0.1.0 re-labels that baseline, not a new performance claim. Windows testing across GPUs and individual-window capture remains limited. No shutter angle or live strength changes. Treat as an early release.
 
-Entire-screen capture only; individual windows fall back to normal sharing. Not compatible with unmodified stock Vesktop or official Discord Desktop. Requested capture FPS is not guaranteed. The v0.7c prototype was observed at about 179 FPS input / 59 FPS render / 3.04 frames per blend with viewer-confirmed motion blur and audio. These are earlier prototype results, not verified v0.9.0 benchmarks. The installer Go unit tests pass and the Windows PE build exists; full upstream builds and Windows runtime for v0.9.0 are not yet independently verified. Please report FPS, receiver quality and cleanup issues.
-
-License: GPL-3.0-or-later. Unofficial community modification.
-
-### Acknowledgments
-
-Inspired by [HasteClip Frame Blending for OBS](https://hasteclip.com/obs) and its high-FPS temporal blending concept. Thanks to the [HasteClip developers and contributors](https://github.com/HasteClip/hasteclip). This is an independent Vesktop implementation, not an official HasteClip release.
+Inspired by [HasteClip Frame Blending for OBS](https://hasteclip.com/obs). GPL-3.0-or-later.
