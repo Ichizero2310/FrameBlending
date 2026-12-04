@@ -2,9 +2,11 @@
 import { definePluginSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
 import { blendApprovedStream } from "./capture";
-import { clearDiagnostics } from "./diagnostics";
+import { clearDiagnostics, resetStreamDiagnostics } from "./diagnostics";
+import { addFrameBlendingMenu } from "./streamMenu";
 
 const settings = definePluginSettings({
+    blendNextShare: { type: OptionType.BOOLEAN, description: "Enable blending for the next screen share. Changing this does not affect an existing stream.", default: true },
     captureFps: { type: OptionType.SELECT, description: "Internal capture target (actual FPS depends on capture source)", options: [
         { label: "120 FPS", value: 120 }, { label: "180 FPS", value: 180 }, { label: "240 FPS", value: 240, default: true }, { label: "360 FPS", value: 360 }, { label: "480 FPS", value: 480 }
     ] },
@@ -36,6 +38,20 @@ export default definePlugin({
     description: "Experimental bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
     authors: [{ name: "FrameBlending contributors", id: 0n }],
     settings,
+    contextMenus: {
+        "stream-context": (children, props) => addFrameBlendingMenu(children, props, {
+            enabled: settings.store.blendNextShare !== false,
+            captureFps: Number(settings.store.captureFps),
+            bufferSize: Number(settings.store.bufferSize),
+            mode: settings.store.mode === "Soft" ? "Soft" : "Even",
+            strength: Number(settings.store.strength),
+            setEnabled: value => { settings.store.blendNextShare = value; },
+            setCaptureFps: value => { settings.store.captureFps = value; },
+            setBufferSize: value => { settings.store.bufferSize = value; },
+            setMode: value => { settings.store.mode = value; },
+            setStrength: value => { settings.store.strength = value; }
+        })
+    },
     start() {
         if (active) return;
         if (!("VesktopNative" in globalThis) || !navigator.platform.startsWith("Win") || !navigator.mediaDevices?.getDisplayMedia) {
@@ -48,7 +64,7 @@ export default definePlugin({
         original = previous;
         wrapper = async function (this: MediaDevices, options?: DisplayMediaStreamOptions) {
             const stream = await previous.call(this, options);
-            if (!active) return stream;
+            if (!active || settings.store.blendNextShare === false) return stream;
             return blendApprovedStream(stream, {
                 captureFps: Number(settings.store.captureFps),
                 mode: settings.store.mode === "Soft" ? "Soft" : "Even",
@@ -66,6 +82,7 @@ export default definePlugin({
     stop() {
         active = false;
         clearDiagnostics();
+        resetStreamDiagnostics();
         if (original && navigator.mediaDevices.getDisplayMedia === wrapper) navigator.mediaDevices.getDisplayMedia = original;
         original = undefined;
         wrapper = undefined;

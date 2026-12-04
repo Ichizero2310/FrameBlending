@@ -11,6 +11,42 @@ export interface CaptureReport {
     output?: number;
     method?: string;
 }
+// Local-only state. Track identity stays in memory and is never serialized.
+export interface LiveReport {
+    inputFps: number;
+    outputFps: number;
+    framesPerBlend: number;
+    skippedBuckets: number;
+    processorDiscarded: number | null;
+    processorDropPct: number | null;
+    backend: string;
+    bufferSizeRequested: number;
+    outputGapMs: { p95: number | null; max: number | null };
+    [key: string]: unknown;
+}
+let sessionOwner: MediaStreamTrack | undefined;
+let captureReport: CaptureReport | undefined;
+let liveReport: LiveReport | undefined;
+let updatedAt: number | undefined;
+export function resetStreamDiagnostics() {
+    sessionOwner = undefined;
+    captureReport = undefined;
+    liveReport = undefined;
+    updatedAt = undefined;
+}
+export function finishStreamDiagnostics(raw: MediaStreamTrack) {
+    if (sessionOwner === raw) resetStreamDiagnostics();
+}
+export function publishLiveStats(raw: MediaStreamTrack, stats: LiveReport) {
+    if (sessionOwner !== raw || raw.readyState !== "live") return;
+    liveReport = stats;
+    updatedAt = Date.now();
+}
+export function getStreamDiagnostics() {
+    if (!sessionOwner || sessionOwner.readyState !== "live" || !captureReport) return null;
+    return { capture: captureReport, live: liveReport, updatedAt };
+}
+
 let panel: HTMLDivElement | undefined;
 let owner: MediaStreamTrack | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -23,6 +59,12 @@ export function clearDiagnostics() {
 }
 export function publishDiagnostics(report: CaptureReport, visible: boolean, raw: MediaStreamTrack) {
     console.info("[FrameBlending standalone] Diagnostics", JSON.stringify(report));
+    if (sessionOwner !== raw) {
+        if (report.status !== "probing") return;
+        resetStreamDiagnostics();
+        sessionOwner = raw;
+    }
+    captureReport = { ...report, samples: report.samples.map(s => ({ ...s })) };
     if (!visible || raw.readyState !== "live") return;
     if (owner !== raw) {
         clearDiagnostics();
@@ -38,7 +80,7 @@ export function publishDiagnostics(report: CaptureReport, visible: boolean, raw:
     }
     const snapshot = JSON.stringify(report, null, 2);
     const label = document.createElement("div");
-    label.textContent = "FrameBlending 0.9.4 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
+    label.textContent = "FrameBlending 0.9.5 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
     const copy = document.createElement("button");
     copy.textContent = "Copy diagnostics";
     copy.onclick = () => { void navigator.clipboard.writeText(snapshot).then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Copy failed; see console"; }); };

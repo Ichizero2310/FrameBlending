@@ -71,7 +71,7 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
     const previous = raw.getConstraints();
     const requestedOutput = Math.min(60, Math.max(1, before.frameRate || 30));
     const target = [120, 180, 240, 360, 480].includes(config.captureFps) ? config.captureFps : 240;
-    const report: CaptureReport = { version: "0.9.4", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
+    const report: CaptureReport = { version: "0.9.5", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
     let candidate: MediaStreamTrack | undefined;
     let committed = false;
     const emit = () => { if (stillEnabled()) publishDiagnostics(report, config.showMonitor, raw); };

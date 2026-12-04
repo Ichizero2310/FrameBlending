@@ -1,4 +1,4 @@
-# FrameBlending v0.9.4 standalone pacing experiment
+# FrameBlending v0.9.5 stream UI experiment
 
 Windows stock Vesktop. Download the successful CI artifact, extract it, select dist in Vesktop Developer Settings > Vencord Location, restart and enable FrameBlendingVesktop. No v0.8, Node.js, Git, pnpm or separate bridge on the user's computer.
 
@@ -12,3 +12,7 @@ Inspired by HasteClip. GPL-3.0-or-later. Source archive and upstream revision ac
 Capture selection, preflight, output policy and audio lifecycle are unchanged. Standalone uses a separate engine copy so the old installer payload stays unchanged. Live processor queue request 4/8/16 (default 8); Chromium can clamp this value. Larger queues may increase latency and memory. Texture reuse defaults on, with compatibility check and fallback; disable for comparison or if artifacts occur. No synthetic frames, independent output timer or changed blend weights. Bucket scheduling is unchanged to isolate performance changes.
 
 Test 720p60, 240 capture target, Even, 100%, WebGL2, Adaptive 30 off, Show Monitor on. Compare 4 versus 8, then 16 if needed on the same moving scene, restarting sharing between settings. Compare processorDiscarded, processorDropPct, skippedBuckets, outputFps, inputGapMs, arrivalGapMs, outputGapMs, outputBursts and maxSubmitMs for 30 seconds per trial. Output interval means requestFrame call intervals, not viewer delivery. Submit time is CPU wall time, not GPU completion. Burst = interval below half the output period. Verify receiver video/audio and latency. No guarantee of lower drops or 60 FPS.
+
+## v0.9.5 stream UI
+
+Right-click your own active stream tile in Discord's main voice/video view. The native stream-context menu adds FrameBlending with capture/render FPS, frames per blend, dropped frames, output p95 and Copy diagnostics. Values are a snapshot at menu opening; reopen for updated readings. Stale readings are flagged. The engine overlay remains optional; the menu does not require Show Monitor. The blend toggle and quick settings (capture target, buffer, mode, strength) apply to the NEXT share; stop and restart sharing. Other users' streams are not modified. No DOM selector patch or separate Vesktop bridge. No automatic report upload. If clipboard copy fails, see console. The UI is experimental; a permanent toolbar button and live in-menu graph are not implemented yet. Full runtime menu placement and build must be verified. Capture selection and blending algorithm remain as in v0.9.4.

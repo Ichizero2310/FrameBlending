@@ -2,6 +2,7 @@
 // Derived from the project's tested WebGL2 v0.3 engine.
 // Detached canvas output: no projector window or additional screen capture.
 import { summarizeIntervals, normalizeBuffer, dropPercent } from "./timing.mjs";
+import { publishLiveStats, finishStreamDiagnostics } from "./diagnostics";
 
 type BlendMode = "Even" | "Soft";
 type BlendBackend = "Auto" | "WebGL2" | "Canvas2D";
@@ -170,7 +171,7 @@ function createWebGLRenderer(w: number, h: number, reuseTexture: boolean): Blend
                     return;
                 } catch {
                     reuseAllowed = false;
-                    console.warn("[FrameBlending v0.9.4] Texture reuse failed; using texImage2D");
+                    console.warn("[FrameBlending v0.9.5] Texture reuse failed; using texImage2D");
                 }
             }
             gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, source);
@@ -238,7 +239,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
         try { renderer = createWebGLRenderer(w, h, reuseTexture); }
         catch (error) {
             if (backend === "WebGL2") throw error;
-            console.warn("[FrameBlending v0.9.4] WebGL2 setup failed; using Canvas2D:", error);
+            console.warn("[FrameBlending v0.9.5] WebGL2 setup failed; using Canvas2D:", error);
             renderer = createCanvasRenderer(w, h);
         }
     }
@@ -284,7 +285,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
             monitor = document.createElement("div");
             monitor.setAttribute("role", "status");
             Object.assign(monitor.style, { position: "fixed", bottom: "12px", right: "12px", zIndex: "10000", pointerEvents: "none", padding: "8px 12px", borderRadius: "6px", background: "rgba(20,22,28,.92)", color: "#eef2f8", font: "12px system-ui", whiteSpace: "pre-line", boxShadow: "0 2px 8px #0005" });
-            monitor.textContent = "FrameBlending v0.9.4 · starting";
+            monitor.textContent = "FrameBlending v0.9.5 · starting";
             document.body.appendChild(monitor);
         } catch { monitor?.remove(); monitor = undefined; }
     }
@@ -293,6 +294,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
         if (stopped) return;
         stopped = true;
         activeBlenders.delete(cleanup);
+        if (originalVideo) finishStreamDiagnostics(originalVideo);
         monitor?.remove();
         if (watchdog !== undefined) clearInterval(watchdog);
         originalVideo?.removeEventListener("ended", onSourceEnded);
@@ -305,7 +307,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
         if (processorTrack !== input) processorTrack.stop();
         source.getTracks().forEach(t => t.stop());
         renderer.dispose();
-        console.log("[FrameBlending v0.9.4] stopped");
+        console.log("[FrameBlending v0.9.5] stopped");
     }
     function onSourceEnded() {
         if (stopped) return;
@@ -383,7 +385,7 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
                         const totalDelta = delta(total, previousTotal);
                         const discardedDelta = delta(discarded, previousDiscarded);
                         const inputTiming = summarizeIntervals(inputGaps), arrivalTiming = summarizeIntervals(arrivalGaps), outputTiming = summarizeIntervals(outputGaps);
-                        console.log("[FrameBlending v0.9.4] Live stats:", JSON.stringify({
+                        const liveStats = {
                             retainOriginalVideo: options.retainOriginalVideo, cloneInput: options.cloneInput,
                             originalVideoState: originalVideo?.readyState ?? null,
                             inputSettingsFps: input.getSettings().frameRate ?? null,
@@ -401,7 +403,9 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
                             framesPerBlend: Number((blended / Math.max(1, emitted)).toFixed(2)),
                             skippedBuckets: missed,
                             submitMsPerInput: Number((processingMs / Math.max(1, received)).toFixed(3))
-                        }));
+                        };
+                        if (originalVideo) publishLiveStats(originalVideo, liveStats);
+                        console.log("[FrameBlending v0.9.5] Live stats:", JSON.stringify(liveStats));
                         if (monitor) {
                             monitor.textContent = `FrameBlending · ${renderer.backend} · ${w}×${h}\n${(received / seconds).toFixed(1)} input → ${(emitted / seconds).toFixed(1)} render FPS\n${(blended / Math.max(1, emitted)).toFixed(2)} frames/blend · ${missed} skipped\nDropped: ${discardedDelta ?? "?"} · Buffer ${bufferSize} · Output p95 ${outputTiming.p95 ?? "?"} ms`;
                         }
@@ -416,13 +420,13 @@ export function createBlendedStream(source: MediaStream, input: MediaStreamTrack
                 } finally { frame.close(); }
             }
         } catch (error) {
-            if (!stopped) console.error("[FrameBlending v0.9.4] Processing failed:", error);
+            if (!stopped) console.error("[FrameBlending v0.9.5] Processing failed:", error);
         } finally {
             if (!stopped) onSourceEnded();
             try { reader.releaseLock(); } catch { }
         }
     }
-    console.log("[FrameBlending v0.9.4] Active:", JSON.stringify({ version: "0.9.4", backend: renderer.backend, mode, strength: strengthPercent, width: w, height: h, targetOutputFps: fps, bufferSizeRequested: bufferSize, reuseTexture, input: { width, height, frameRate: input.getSettings().frameRate } }));
+    console.log("[FrameBlending v0.9.5] Active:", JSON.stringify({ version: "0.9.5", backend: renderer.backend, mode, strength: strengthPercent, width: w, height: h, targetOutputFps: fps, bufferSizeRequested: bufferSize, reuseTexture, input: { width, height, frameRate: input.getSettings().frameRate } }));
     void run();
     return result;
 }
