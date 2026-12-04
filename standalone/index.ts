@@ -17,6 +17,10 @@ const settings = definePluginSettings({
     backend: { type: OptionType.SELECT, description: "GPU rendering backend", options: [
         { label: "WebGL2", value: "WebGL2", default: true }, { label: "Auto", value: "Auto" }, { label: "Canvas2D", value: "Canvas2D" }
     ] },
+    bufferSize: { type: OptionType.SELECT, description: "Processor queue request. Larger buffers may reduce short-stall drops at the cost of memory and latency.", options: [
+        { label: "4 (low latency)", value: 4 }, { label: "8 (balanced)", value: 8, default: true }, { label: "16 (experimental)", value: 16 }
+    ] },
+    reuseTexture: { type: OptionType.BOOLEAN, description: "Reuse WebGL input texture when supported. Disable to compare original upload path.", default: true },
     adaptive30: { type: OptionType.BOOLEAN, description: "Opt in to 30 FPS output if measured capture can support at least 1.8 frames per blend, but not 60 FPS output. May reduce stream smoothness.", default: false },
     showMonitor: { type: OptionType.BOOLEAN, description: "Show local engine FPS overlay (may appear in entire-screen shares)", default: false }
 });
@@ -51,7 +55,9 @@ export default definePlugin({
                 strength: Number(settings.store.strength),
                 backend: settings.store.backend === "Auto" || settings.store.backend === "Canvas2D" ? settings.store.backend : "WebGL2",
                 showMonitor: settings.store.showMonitor === true,
-                adaptive30: settings.store.adaptive30 === true
+                adaptive30: settings.store.adaptive30 === true,
+                bufferSize: Number(settings.store.bufferSize),
+                reuseTexture: settings.store.reuseTexture !== false
             }, () => active && devices.getDisplayMedia === wrapper);
         };
         devices.getDisplayMedia = wrapper;

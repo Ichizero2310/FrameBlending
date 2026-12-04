@@ -38,7 +38,7 @@ export function publishDiagnostics(report: CaptureReport, visible: boolean, raw:
     }
     const snapshot = JSON.stringify(report, null, 2);
     const label = document.createElement("div");
-    label.textContent = "FrameBlending 0.9.3 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
+    label.textContent = "FrameBlending 0.9.4 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
     const copy = document.createElement("button");
     copy.textContent = "Copy diagnostics";
     copy.onclick = () => { void navigator.clipboard.writeText(snapshot).then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Copy failed; see console"; }); };

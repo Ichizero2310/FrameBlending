@@ -3,7 +3,7 @@ import { createBlendedStream } from "./engine";
 import { publishDiagnostics, type CaptureReport } from "./diagnostics";
 import { selectOutput } from "./policy.mjs";
 
-export interface BlendConfig { captureFps: number; strength: number; mode: "Even" | "Soft"; backend: "Auto" | "WebGL2" | "Canvas2D"; showMonitor: boolean; adaptive30: boolean; }
+export interface BlendConfig { captureFps: number; strength: number; mode: "Even" | "Soft"; backend: "Auto" | "WebGL2" | "Canvas2D"; showMonitor: boolean; adaptive30: boolean; bufferSize: number; reuseTexture: boolean; }
 const SAMPLE_MS = 3000;
 
 type ProbeFrame = { timestamp: number; close(): void };
@@ -71,7 +71,7 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
     const previous = raw.getConstraints();
     const requestedOutput = Math.min(60, Math.max(1, before.frameRate || 30));
     const target = [120, 180, 240, 360, 480].includes(config.captureFps) ? config.captureFps : 240;
-    const report: CaptureReport = { version: "0.9.3", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
+    const report: CaptureReport = { version: "0.9.4", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
     let candidate: MediaStreamTrack | undefined;
     let committed = false;
     const emit = () => { if (stillEnabled()) publishDiagnostics(report, config.showMonitor, raw); };
@@ -96,7 +96,7 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
                 if (choice && stillEnabled() && raw.readyState === "live" && candidate.readyState === "live") {
                     const result = createBlendedStream(stream, candidate, choice, before.height ?? 720, raw.contentHint,
                         config.mode, Number.isFinite(config.strength) ? Math.max(0, Math.min(100, config.strength)) : 100,
-                        config.backend, { retainOriginalVideo: true, cloneInput: false, showMonitor: config.showMonitor });
+                        config.backend, { retainOriginalVideo: true, cloneInput: false, showMonitor: config.showMonitor, bufferSize: config.bufferSize, reuseTexture: config.reuseTexture });
                     committed = true;
                     report.status = "active";
                     report.reason = "Blended output started; see Live stats for sustained rate";
