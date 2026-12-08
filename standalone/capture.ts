@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 import { createBlendedStream } from "./engine";
 import { publishDiagnostics, type CaptureReport } from "./diagnostics";
-import { selectOutput, stableProbeRate, windowCaptureProfiles } from "./policy.mjs";
+import { selectOutput, stableProbeRate, windowCaptureProfiles, isNewTimestamp, shouldDeferAdaptive, type CaptureProfile } from "./policy.mjs";
 import { dropPercent, summarizeIntervals } from "./timing.mjs";
 
 export interface BlendConfig { captureFps: number; strength: number; mode: "Even" | "Soft"; backend: "Auto" | "WebGL2" | "Canvas2D"; showMonitor: boolean; adaptive30: boolean; bufferSize: number; reuseTexture: boolean; }
@@ -78,7 +78,7 @@ async function measureWindowCapture(track: MediaStreamTrack, owner: MediaStreamT
     const reader = processor.readable.getReader();
     const start = performance.now(), sampleStart = start + warmupMs, deadline = sampleStart + sampleMs;
     let first: number | undefined, last: number | undefined, prevArrival: number | undefined;
-    let count = 0, complete = false, naturalEnd = false;
+    let count = 0, rejectedTimestamps = 0, complete = false, naturalEnd = false;
     const intervalCounts = [0, 0], gaps: number[] = [];
     let totalStart: number | undefined, discardedStart: number | undefined;
     let totalEnd: number | undefined, discardedEnd: number | undefined;
@@ -100,6 +100,7 @@ async function measureWindowCapture(track: MediaStreamTrack, owner: MediaStreamT
             try {
                 const now = performance.now();
                 if (now < sampleStart || now >= deadline) continue;
+                if (!isNewTimestamp(value.timestamp, last)) { rejectedTimestamps++; continue; }
                 if (first === undefined) first = value.timestamp;
                 last = value.timestamp;
                 if (prevArrival !== undefined) gaps.push(now - prevArrival);
@@ -125,7 +126,7 @@ async function measureWindowCapture(track: MediaStreamTrack, owner: MediaStreamT
     const intervalFps = intervalCounts.map(n => round(n * 1000 / intervalMs));
     complete = complete && live();
     return {
-        ...describeTrack(track), frames: count, durationMs: sampleMs, warmupMs, complete,
+        ...describeTrack(track), frames: count, rejectedTimestamps, durationMs: sampleMs, warmupMs, complete,
         inputFps, timestampFps, intervalFps, processorTotal: total, processorDiscarded: discarded,
         processorTotalFps: total === null ? null : round(total * 1000 / sampleMs),
         processorDropPct: dropPercent(discarded, total), arrivalGapMs: summarizeIntervals(gaps),
@@ -140,7 +141,7 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
     const previous = raw.getConstraints();
     const requestedOutput = Math.min(60, Math.max(1, before.frameRate || 30));
     const target = [120, 180, 240, 360, 480].includes(config.captureFps) ? config.captureFps : 240;
-    const report: CaptureReport = { version: "0.1.1-exp.1", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
+    const report: CaptureReport = { version: "0.1.1-exp.2", target, requestedOutput, surface: before.displaySurface ?? "unknown", audioTracks: stream.getAudioTracks().length, samples: [], status: "probing", reason: "Measuring approved display track" };
     let candidate: MediaStreamTrack | undefined;
     let committed = false;
     const emit = () => { if (stillEnabled()) publishDiagnostics(report, config.showMonitor, raw); };
@@ -149,21 +150,15 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
         // Change the already approved track directly first. A clone cannot raise the physical source rate by itself.
         // No new capture request, source enumeration, source-ID guessing or picker bypass.
         const isWindow = before.displaySurface === "window";
-        const profiles = isWindow ? windowCaptureProfiles(target) : [
+        const profiles: CaptureProfile[] = isWindow ? windowCaptureProfiles(target, before.width, before.height) : [
             { method: "approved-track", clone: false, frameRate: { ideal: target, max: target } },
             { method: "approved-clone", clone: true, frameRate: { ideal: target, max: target } }
         ];
-        // On large windows, try fewer capture pixels before repeating native-size probes.
-        // Use proportional bounds so ultrawide and portrait shares retain their shape.
-        const scaledHeight = 720;
-        const scaledWidth = before.width && before.height && before.height > scaledHeight
-            ? Math.max(2, Math.floor(before.width * scaledHeight / before.height / 2) * 2)
-            : undefined;
-        const scaledMethod = "window-direct-720p";
-        if (isWindow && scaledWidth) {
-            profiles.splice(1, 0, { method: scaledMethod, clone: false, frameRate: { ideal: target, max: target } });
-        }
-        for (const profile of profiles) {
+        let adaptiveCandidate: { profile: CaptureProfile; measured: number } | undefined;
+        report.originalWidth = before.width;
+        report.originalHeight = before.height;
+        for (let i = 0; i < profiles.length; i++) {
+            const profile = profiles[i];
             const { method } = profile;
             if (!stillEnabled() || raw.readyState !== "live") break;
             report.reason = "Measuring " + method;
@@ -173,15 +168,20 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
                 candidate = raw.clone();
             } else candidate = raw;
             try {
-                const dimensions = method === scaledMethod ? { width: { max: scaledWidth }, height: { max: scaledHeight } } : {};
-                await candidate.applyConstraints({ ...previous, ...dimensions, frameRate: profile.frameRate });
+                await candidate.applyConstraints({ ...previous, ...profile.dimensions, frameRate: profile.frameRate });
                 const stats = isWindow ? await measureWindowCapture(candidate, raw, stillEnabled)
                     : await measureCapture(candidate, raw, stillEnabled);
                 const measured = "measured" in stats ? stats.measured : Math.min(stats.inputFps, stats.timestampFps ?? stats.inputFps);
                 const choice = selectOutput(measured, requestedOutput, config.adaptive30);
-                report.samples.push({ method, ...stats, measured, constraints: profile.frameRate, probeMode: isWindow ? "direct" : "legacy-clone" });
+                report.samples.push({ method, ...stats, measured, constraints: profile.frameRate, dimensions: profile.dimensions, probeMode: isWindow ? "direct" : "legacy-clone", outputCandidate: choice });
                 console.info("[FrameBlending standalone] Preflight", JSON.stringify({ method, ...stats, output: requestedOutput, measured, surface: report.surface }));
-                if (choice && stillEnabled() && raw.readyState === "live" && candidate.readyState === "live") {
+                const defer = isWindow && shouldDeferAdaptive(choice, requestedOutput, profile.retry);
+                if (defer && (!adaptiveCandidate
+                    || (!!adaptiveCandidate.profile.dimensions && !profile.dimensions)
+                    || (!!adaptiveCandidate.profile.dimensions === !!profile.dimensions && measured > adaptiveCandidate.measured))) {
+                    adaptiveCandidate = { profile, measured };
+                }
+                if (choice && !defer && stillEnabled() && raw.readyState === "live" && candidate.readyState === "live") {
                     const result = createBlendedStream(stream, candidate, choice, before.height ?? 720, raw.contentHint,
                         config.mode, Number.isFinite(config.strength) ? Math.max(0, Math.min(100, config.strength)) : 100,
                         config.backend, { retainOriginalVideo: true, cloneInput: false, showMonitor: config.showMonitor, bufferSize: config.bufferSize, reuseTexture: config.reuseTexture });
@@ -190,6 +190,10 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
                     report.reason = "Blended output started; see Live stats for sustained rate";
                     report.output = choice;
                     report.method = method;
+                    report.captureWidth = stats.width;
+                    report.captureHeight = stats.height;
+                    report.scaledCapture = !!profile.dimensions;
+                    if (profile.dimensions) report.reason += "; lower-resolution capture selected";
                     emit();
                     console.info("[FrameBlending standalone] Direct output", { measured, output: choice, audioTracks: result.getAudioTracks().length });
                     return result;
@@ -200,6 +204,9 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
                 if (!committed && candidate !== raw) candidate?.stop();
             }
             candidate = undefined;
+            if (isWindow && i === profiles.length - 1 && adaptiveCandidate && !profile.retry && stillEnabled() && raw.readyState === "live") {
+                profiles.push({ ...adaptiveCandidate.profile, method: adaptiveCandidate.profile.method + "-adaptive-recheck", retry: true });
+            }
             emit();
         }
         report.status = "fallback";

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectOutput, windowCaptureProfiles, stableProbeRate } from "./policy.mjs";
+import { selectOutput, windowCaptureProfiles, stableProbeRate, isNewTimestamp, shouldDeferAdaptive } from "./policy.mjs";
 test("reported 59 and 17.6 FPS do not activate 60 FPS blending", () => {
     assert.equal(selectOutput(59, 60, false), null);
     assert.equal(selectOutput(17.6, 60, false), null);
@@ -33,4 +33,28 @@ test("stable windows qualify; burst and incomplete sample do not", () => {
     assert.equal(stableProbeRate(180,180,[180,180],false),0);
     assert.equal(stableProbeRate(100,null,[100],true),0);
     assert.equal(stableProbeRate(100,99,[100,100],true),99);
+});
+
+test("scaled capture is the last profile and preserves proportions", () => {
+    const p = windowCaptureProfiles(480, 1898, 1080);
+    assert.equal(p.length, 5);
+    assert.equal(p.at(-1).method, "window-direct-720p");
+    assert.deepEqual(p.at(-1).dimensions, {width:{max:1264}, height:{max:720}});
+    assert.equal(windowCaptureProfiles(240,1266,720).length,4);
+    assert.equal(windowCaptureProfiles(240,undefined,1080).length,4);
+    assert.deepEqual(windowCaptureProfiles(240,1080,1920).at(-1).dimensions, {width:{max:404},height:{max:720}});
+});
+test("repeated, regressing and invalid timestamps cannot inflate window FPS", () => {
+    assert.equal(isNewTimestamp(0,undefined),true);
+    assert.equal(isNewTimestamp(1000,1000),false);
+    assert.equal(isNewTimestamp(999,1000),false);
+    assert.equal(isNewTimestamp(NaN,undefined),false);
+    assert.equal(isNewTimestamp(2000,1000),true);
+});
+test("adaptive fallback is deferred only for initial lower-rate attempts", () => {
+    assert.equal(shouldDeferAdaptive(30,60,false),true);
+    assert.equal(shouldDeferAdaptive(30,60,true),false);
+    assert.equal(shouldDeferAdaptive(60,60,false),false);
+    assert.equal(shouldDeferAdaptive(30,30,false),false);
+    assert.equal(shouldDeferAdaptive(null,60,false),false);
 });

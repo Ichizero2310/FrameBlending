@@ -57,7 +57,7 @@ let active = false;
 
 export default definePlugin({
     name: "FrameBlendingVesktop",
-    description: "FrameBlending v0.1.1-exp.1: bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
+    description: "FrameBlending v0.1.1-exp.2: bridge-free frame blending on Windows Vesktop. Only processes an explicitly approved display stream; falls back if capture FPS is too low.",
     authors: [{ name: "FrameBlending contributors", id: 0n }],
     settings,
     contextMenus: {

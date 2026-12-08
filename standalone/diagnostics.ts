@@ -5,11 +5,16 @@ export interface CaptureReport {
     requestedOutput: number;
     surface: string;
     audioTracks: number;
-    samples: Array<{ method: string; measured?: number; error?: string; inputFps?: number; timestampFps?: number | null; negotiatedFps?: number; capabilityMaxFps?: number | null; width?: number; height?: number; frames?: number; durationMs?: number; warmupMs?: number; complete?: boolean; intervalFps?: number[]; processorTotal?: number | null; processorDiscarded?: number | null; processorTotalFps?: number | null; processorDropPct?: number | null; arrivalGapMs?: { count: number; mean: number | null; p95: number | null; max: number | null }; constraints?: { ideal?: number; max?: number }; probeMode?: string }>;
+    samples: Array<{ method: string; measured?: number; error?: string; inputFps?: number; timestampFps?: number | null; negotiatedFps?: number; capabilityMaxFps?: number | null; width?: number; height?: number; frames?: number; durationMs?: number; warmupMs?: number; complete?: boolean; intervalFps?: number[]; processorTotal?: number | null; processorDiscarded?: number | null; processorTotalFps?: number | null; processorDropPct?: number | null; arrivalGapMs?: { count: number; mean: number | null; p95: number | null; max: number | null }; constraints?: { ideal?: number; max?: number }; probeMode?: string; rejectedTimestamps?: number; dimensions?: { width: { max: number }; height: { max: number } }; outputCandidate?: number | null }>;
     status: "probing" | "active" | "fallback";
     reason: string;
     output?: number;
     method?: string;
+    originalWidth?: number;
+    originalHeight?: number;
+    captureWidth?: number;
+    captureHeight?: number;
+    scaledCapture?: boolean;
 }
 // Local-only state. Track identity stays in memory and is never serialized.
 export interface LiveReport {
@@ -84,7 +89,7 @@ export function publishDiagnostics(report: CaptureReport, visible: boolean, raw:
     }
     const snapshot = JSON.stringify(report, null, 2);
     const label = document.createElement("div");
-    label.textContent = "FrameBlending 0.1.1-exp.1 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
+    label.textContent = "FrameBlending 0.1.1-exp.2 · " + report.status.toUpperCase() + "\n" + report.reason + "\n" + report.samples.map(s => s.method + ": " + (s.measured == null ? s.error ?? "?" : s.measured + " FPS")).join("\n");
     const copy = document.createElement("button");
     copy.textContent = "Copy diagnostics";
     copy.onclick = () => { void navigator.clipboard.writeText(snapshot).then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Copy failed; see console"; }); };

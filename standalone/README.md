@@ -1,4 +1,4 @@
-# FrameBlendingForDiscord v0.1.1-exp.1 — Window Capture
+# FrameBlendingForDiscord v0.1.1-exp.2 — Window Capture
 
 **An unofficial Vencord plugin designed specifically for Vesktop on Windows. Official Discord Desktop and browser Discord are not supported.**
 
@@ -37,3 +37,7 @@ Fix low-contrast native select popups by explicitly setting scoped color-scheme,
 ## Experimental window capture
 
 Window sources now test direct max-only, ideal+max and ideal-only frame-rate constraints, then a single approved clone with max-only. Each test warms up for 500ms and reads the actual candidate for two 1.5s intervals; the qualifying FPS is the minimum of wall rate, valid timestamp rate and interval rates. Incomplete samples cannot activate blending. Stops at first qualifying profile. Existing policy (81 FPS for 60 output, optional 54 for adaptive 30) remains unchanged. Up to roughly 14 seconds of sampling plus constraint and setup overhead if all four fail. Whole-screen capture uses the previous preflight logic. New diagnostic fields include profile constraints, intervals, processor counters where exposed, arrival gaps and completion. No new capture permissions or source selection, no native capture backend, no synthetic frames. Original constraints restored on failure; original audio preserved. Verify window preflight, video/audio, stopping, fallback and whole-screen regression on Windows. Experimental branch only; published v0.1.0 remains unchanged.
+
+## exp.2 scaled probe and stability
+
+Native-size window profiles run first, including the approved clone. If those fail and the original window capture height exceeds 720, one proportional 720p capture probe is tried. This experimental build may reduce resolution even if the picker requested 1080p; the report records original/selected dimensions and scaledCapture. No upscaling is added. A constraint request is not proof of actual dimensions. Non-finite and non-increasing timestamps are rejected in window probes; this is not pixel deduplication. If Adaptive 30 is enabled, lower-rate candidates are deferred until all requested-output candidates fail; one preferred candidate (native size first, then higher measured rate) is re-probed before activation. Worst case six 3.5s samples (~21s plus setup). Entire-screen capture and blending weights remain unchanged. No new capture permission or native WGC backend. Verify Windows video, audio, fallback and cleanup. CI runs on capture-scaled-probe; release v0.1.0 untouched.
