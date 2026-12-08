@@ -153,6 +153,16 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
             { method: "approved-track", clone: false, frameRate: { ideal: target, max: target } },
             { method: "approved-clone", clone: true, frameRate: { ideal: target, max: target } }
         ];
+        // On large windows, try fewer capture pixels before repeating native-size probes.
+        // Use proportional bounds so ultrawide and portrait shares retain their shape.
+        const scaledHeight = 720;
+        const scaledWidth = before.width && before.height && before.height > scaledHeight
+            ? Math.max(2, Math.floor(before.width * scaledHeight / before.height / 2) * 2)
+            : undefined;
+        const scaledMethod = "window-direct-720p";
+        if (isWindow && scaledWidth) {
+            profiles.splice(1, 0, { method: scaledMethod, clone: false, frameRate: { ideal: target, max: target } });
+        }
         for (const profile of profiles) {
             const { method } = profile;
             if (!stillEnabled() || raw.readyState !== "live") break;
@@ -163,8 +173,8 @@ export async function blendApprovedStream(stream: MediaStream, config: BlendConf
                 candidate = raw.clone();
             } else candidate = raw;
             try {
-                // Preserve selected source, audio and other constraints. Only vary frameRate.
-                await candidate.applyConstraints({ ...previous, frameRate: profile.frameRate });
+                const dimensions = method === scaledMethod ? { width: { max: scaledWidth }, height: { max: scaledHeight } } : {};
+                await candidate.applyConstraints({ ...previous, ...dimensions, frameRate: profile.frameRate });
                 const stats = isWindow ? await measureWindowCapture(candidate, raw, stillEnabled)
                     : await measureCapture(candidate, raw, stillEnabled);
                 const measured = "measured" in stats ? stats.measured : Math.min(stats.inputFps, stats.timestampFps ?? stats.inputFps);
